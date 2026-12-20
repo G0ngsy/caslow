@@ -104,7 +104,7 @@ def create_expense(expense: ExpenseCreate, authorization: str = Header(...)):
 
     # 예산 초과 시 푸시 알림 전송
     try:
-        expense_month = expense.date.strftime("%Y-%m")
+        month_start, month_end = month_range(expense.date.year, expense.date.month)
         budget_row = authed_supabase.table("budgets") \
             .select("amount") \
             .eq("user_id", user_id) \
@@ -116,10 +116,11 @@ def create_expense(expense: ExpenseCreate, authorization: str = Header(...)):
             month_expenses = authed_supabase.table("expenses") \
                 .select("amount") \
                 .eq("user_id", user_id) \
-                .like("date", f"{expense_month}%") \
+                .gte("date", str(month_start)) \
+                .lt("date", str(month_end)) \
                 .execute()
             total = sum(e["amount"] for e in month_expenses.data)
-            if total > budget_amount:
+            if total > budget_amount and total - expense.amount <= budget_amount:
                 profile = authed_supabase.table("profiles").select("push_token").eq("user_id", user_id).execute()
                 if profile.data and profile.data[0].get("push_token"):
                     push_token = profile.data[0]["push_token"]
@@ -127,7 +128,7 @@ def create_expense(expense: ExpenseCreate, authorization: str = Header(...)):
                     httpx.post("https://exp.host/--/api/v2/push/send", json={
                         "to": push_token,
                         "title": "⚠️ 예산 초과!",
-                        "body": f"이번 달 예산을 {over:,}원 초과했어요.",
+                        "body": f"{expense.date.year}년 {expense.date.month}월 예산을 {over:,}원 초과했어요.",
                         "sound": "default",
                     }, timeout=5)
     except Exception as e:
