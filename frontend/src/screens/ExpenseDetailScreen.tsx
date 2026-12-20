@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Colors } from '../constants/colors';
-import { updateExpense, deleteExpense , deleteRecurringByTitle } from '../lib/api';
+import { updateExpense, deleteExpense, deleteRecurringExpense } from '../lib/api';
 import DeleteConfirmModal from './modals/DeleteConfirmModal';
 import { categoryConfig } from '../constants/categories';
 
@@ -157,7 +157,7 @@ const handleConfirmDelete = async () => {
     setDeleteModalVisible(false);
 
     // 정기 지출이면 2단계 모달 표시
-    if (expense.memo && expense.memo.includes('[정기]')) {
+    if (expense.recurring_expense_id) {
       setRecurringModalVisible(true);
     } else {
       navigation.goBack();
@@ -171,8 +171,7 @@ const handleConfirmDelete = async () => {
 // 2단계: 정기 지출도 삭제
 const handleConfirmRecurringDelete = async () => {
   try {
-    const title = expense.memo.replace('[정기] ', '');
-    await deleteRecurringByTitle(title);
+    await deleteRecurringExpense(expense.recurring_expense_id);
   } catch (error) {
     console.error('정기 지출 삭제 실패:', error);
   } finally {

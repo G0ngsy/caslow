@@ -13,8 +13,8 @@ import LogoutConfirmModal from './modals/LogoutConfirmModal';
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback } from 'react';
 import {
-  getCategories, createCategory, deleteCategory, deleteExpensesByMemo, getBudget, saveBudget,
-  getRecurringExpenses, createRecurringExpense, deleteRecurringExpense, createExpense, withdrawAccount,
+  getCategories, createCategory, deleteCategory, getBudget, saveBudget,
+  getRecurringExpenses, createRecurringExpense, deleteRecurringExpense, withdrawAccount,
   getEmailAlert, updateEmailAlert,
 } from '../lib/api';
 
@@ -165,23 +165,7 @@ const handleSaveBudget = async (amount: number) => {
       amount: item.amount,
       day_of_month: item.day,
       category: item.category,
-    });
-
-    // 2. 이번 달 결제일 기준으로 expenses 테이블에 추가
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(item.day).padStart(2, '0');
-
-    // 한국 시간 기준 날짜 직접 계산 (toISOString은 UTC라 날짜 틀릴 수 있음)
-    const dateStr = `${year}-${month}-${day}`;
-
-    await createExpense({
-      title: item.name,
-      amount: item.amount,
-      category: item.category,
-      memo: `[정기] ${item.name}`,
-      date: dateStr,
+      materialize: true,
     });
 
     fetchRecurring();
@@ -195,16 +179,8 @@ const handleSaveBudget = async (amount: number) => {
   const handleConfirmDeleteRecurring = async () => {
   if (!deleteRecurringId) return;
   try {
-    // 삭제할 정기 지출 찾기
-    const item = recurringItems.find(i => i.id === deleteRecurringId);
-    
-    // 1. recurring_expenses 테이블에서 삭제
+    // 정기 지출 해지 후에도 과거 거래 기록을 유지한다.
     await deleteRecurringExpense(deleteRecurringId);
-    
-    // 2. expenses 테이블에서도 관련 지출 삭제
-    if (item) {
-      await deleteExpensesByMemo(`[정기] ${item.title}`);
-    }
     
     fetchRecurring();
     setDeleteRecurringId(null);
@@ -401,7 +377,7 @@ const handleSaveBudget = async (amount: number) => {
       {/* 정기 지출 삭제 확인 모달 */}
       <DeleteConfirmModal
         visible={deleteRecurringId !== null}
-        message="정기 지출을 삭제하시겠습니까?"
+        message="정기 지출을 해지하시겠습니까? 기존 지출 내역은 유지됩니다."
         onConfirm={handleConfirmDeleteRecurring}
         onCancel={() => setDeleteRecurringId(null)}
       />

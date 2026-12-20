@@ -209,6 +209,7 @@ export async function createRecurringExpense(data: {
   amount: number;
   day_of_month: number;
   category: string;
+  materialize?: boolean;
 }) {
   const headers = await getAuthHeader();
   const response = await fetch(`${BASE_URL}/recurring/`, {
