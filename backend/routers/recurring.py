@@ -1,17 +1,20 @@
 # 정기 지출 CRUD API 라우터
 
 from fastapi import APIRouter, HTTPException, Header
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from database import supabase, get_supabase_with_token
 from graph_rag import graph_rag  # Neo4j 싱글톤 인스턴스
+from recurring_service import process_rule
 
 router = APIRouter(prefix="/recurring", tags=["recurring"])
 
 class RecurringCreate(BaseModel):
-    title: str
-    amount: int
-    day_of_month: int
-    category: str
+    title: str = Field(min_length=1)
+    amount: int = Field(gt=0)
+    day_of_month: int = Field(ge=1, le=31)
+    category: str = Field(min_length=1)
+    # Older app builds still create the first expense themselves.
+    materialize: bool = False
 
 def get_user_id(authorization: str) -> str:
     try:
@@ -54,6 +57,13 @@ def create_recurring(item: RecurringCreate, authorization: str = Header(...)):
     response = authed_supabase.table("recurring_expenses").insert(data).execute()
     saved = response.data[0]
 
+    if item.materialize:
+        try:
+            process_rule(saved["id"])
+        except Exception as exc:
+            # The rule is saved; the daily/startup scheduler can retry safely.
+            print(f"[정기 지출] 최초 처리 재시도 필요: {exc}")
+
     # Neo4j에 정기 지출 노드 동기화
     if graph_rag:
         try:
@@ -74,7 +84,7 @@ def delete_recurring_by_title(title: str, authorization: str = Header(...)):
     response = authed_supabase.table("recurring_expenses") \
         .delete() \
         .eq("user_id", user_id) \
-        .like("title", f"%{title}%") \
+        .eq("title", title) \
         .execute()
 
     # Neo4j에서도 해당 정기 지출들 삭제
