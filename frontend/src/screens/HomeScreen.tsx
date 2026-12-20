@@ -1,4 +1,4 @@
-import { Alert, View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { Alert, View, Text, TextInput, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import CoinLoader from '../components/CoinLoader';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
@@ -388,6 +388,7 @@ dropdownRow: {
 export default function HomeScreen() {
   // 카테고리 필터 선택 상태 (기본값: 전체)
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
   // 정렬 순서 상태 (최신순/과거순)
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   // 정렬 드롭다운 표시 여부
@@ -520,12 +521,16 @@ const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0'
 const validExpenses = expenses.filter((e: any) => e.date && (!isCurrentMonth || e.date <= today));
 
 // 선택된 카테고리로 지출 필터링 (한글/영문 둘 다 매칭)
-const filteredExpenses = selectedCategory === 'all'
-  ? validExpenses
-  : validExpenses.filter((e: any) => {
-      const matchKeys = categoryKeyMap[selectedCategory] || [selectedCategory];
-      return matchKeys.includes(e.category);
-    });
+const normalizedQuery = searchQuery.trim().toLowerCase();
+const hasFilters = normalizedQuery.length > 0 || selectedCategory !== 'all';
+const filteredExpenses = validExpenses.filter((e: any) => {
+  const matchKeys = categoryKeyMap[selectedCategory] || [selectedCategory];
+  const matchesCategory = selectedCategory === 'all' || matchKeys.includes(e.category);
+  const matchesQuery = !normalizedQuery || [e.title, e.memo].some(
+    value => typeof value === 'string' && value.toLowerCase().includes(normalizedQuery)
+  );
+  return matchesCategory && matchesQuery;
+});
 
 
   // 최신순/과거순으로 정렬
@@ -558,7 +563,7 @@ sortedExpenses.forEach(e => {
     <View style={styles.container}>
       {/* 헤더 */}
       <Header showLogo showIcons />
-      <ScrollView showsVerticalScrollIndicator={false}>
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, paddingTop: 12 }}>
         <TouchableOpacity accessibilityLabel="이전 달" onPress={() => moveMonth(-1)}>
@@ -655,6 +660,25 @@ sortedExpenses.forEach(e => {
         </View>
 
                    
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginTop: 12, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.bgCard, gap: 8 }}>
+            <Ionicons name="search-outline" size={20} color={Colors.textSub} />
+            <TextInput
+              accessibilityLabel="거래 검색"
+              placeholder="제목 또는 메모 검색"
+              placeholderTextColor={Colors.textSub}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              autoCapitalize="none"
+              returnKeyType="search"
+              style={{ flex: 1, color: Colors.textDark, fontSize: 14, paddingVertical: 6 }}
+            />
+            {searchQuery.length > 0 && (
+              <TouchableOpacity accessibilityLabel="검색어 지우기" accessibilityRole="button" onPress={() => setSearchQuery('')} hitSlop={8}>
+                <Ionicons name="close-circle" size={22} color={Colors.textSub} />
+              </TouchableOpacity>
+            )}
+          </View>
+
           {/* 카테고리 필터 */}
           <View style={styles.filterContainer}>
             {categories.map(cat => (
@@ -684,7 +708,7 @@ sortedExpenses.forEach(e => {
 
         {/* 지출 내역 헤더 */}
         <View style={[styles.listHeader, { zIndex: 999 }]}>
-          <Text style={styles.listTitle}>지출 내역</Text>
+          <Text style={styles.listTitle}>{hasFilters && !loadError ? `검색 결과 ${sortedExpenses.length}건` : '지출 내역'}</Text>
           <View style={{ zIndex: 999, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <TouchableOpacity
               accessibilityLabel={`${selectedMonth}월 지출 등록`}
@@ -767,8 +791,8 @@ sortedExpenses.forEach(e => {
         ) : sortedExpenses.length === 0 ? (
           <View style={{ alignItems: 'center', paddingVertical: 40, gap: 8 }}>
             <Ionicons name="receipt-outline" size={36} color={Colors.textSub} />
-            <Text style={{ color: Colors.textDark, fontWeight: 'bold' }}>{selectedMonth}월 지출 내역이 없습니다.</Text>
-            <Text style={{ color: Colors.textSub }}>다른 달로 이동하거나 새 지출을 등록해 보세요.</Text>
+            <Text style={{ color: Colors.textDark, fontWeight: 'bold' }}>{hasFilters ? '검색 결과가 없습니다.' : `${selectedMonth}월 지출 내역이 없습니다.`}</Text>
+            <Text style={{ color: Colors.textSub }}>{hasFilters ? '검색어 또는 카테고리를 변경해 보세요.' : '다른 달로 이동하거나 새 지출을 등록해 보세요.'}</Text>
           </View>
         ) : null}
         {Object.entries(grouped).map(([label, items]) => (
