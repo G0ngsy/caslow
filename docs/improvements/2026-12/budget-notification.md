@@ -20,6 +20,7 @@
 
 - [x] 실제 DB의 expenses.date가 date 타입임을 확인
 - [x] 실제 배포 API에서 과거 월 거래 CRUD 및 월별 집계 응답 확인
+- [x] 웹 홈에서 11월 예산 초과 배너 2,000원 및 추가 등록 후 3,000원 표시 확인
 - [ ] 수정된 코드의 배포 및 푸시 수신·중복 발송 검증
 
 ## 결과
@@ -28,4 +29,4 @@
 
 ## Commit
 
-- 작성하지 않음
+- `2c9a88a` — fix: stabilize monthly ledger web return and budget alerts

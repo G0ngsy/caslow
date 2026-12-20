@@ -15,10 +15,10 @@
 ## 검증
 - [x] 배포 웹에서 11월 거래 저장 및 DB 반영 확인
 - [x] TypeScript 검사
-- [ ] 수정 배포 후 선택 월 자동 복귀 확인
+- [x] poly Vercel 미리보기에서 11월 1,000원 등록 후 자동 복귀 및 13,000원 합계 확인
 
 ## 결과
-- 웹 저장 성공 후 화면 이동 경로를 보완했다. 배포 후 재검증 필요.
+- 웹 저장 성공 후 선택 월로 자동 복귀하는 동작을 실제 미리보기에서 확인했다.
 
 ## Commit
-- 작성 예정
+- `2c9a88a` — fix: stabilize monthly ledger web return and budget alerts
