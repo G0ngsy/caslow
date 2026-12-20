@@ -294,6 +294,10 @@ export default function ExpenseFormScreen() {
           month: Number.isInteger(returnMonth) ? returnMonth : savedDate[1],
         },
       });
+    if (Platform.OS === 'web') {
+      navigateToLedger();
+      return;
+    }
     Alert.alert(
       '알림',
       isEditMode ? '수정되었습니다!' : '저장되었습니다!',
